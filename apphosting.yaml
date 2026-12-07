@@ -1,0 +1,37 @@
+# Firebase App Hosting runtime configuration.
+runConfig:
+  cpu: 1
+  memoryMiB: 1024
+  minInstances: 0
+  maxInstances: 10
+  concurrency: 80
+
+env:
+  # Public Firebase web config (Project settings → Your apps → Web app). Safe to expose.
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: "REPLACE_ME"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: "REPLACE_ME.firebaseapp.com"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: "REPLACE_ME"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: "REPLACE_ME.firebasestorage.app"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "REPLACE_ME"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: "https://your-domain.example"
+    availability: [BUILD, RUNTIME]
+
+  # Server-only secrets. Create each with:  firebase apphosting:secrets:set <name>
+  # SETUP_KEY gates the one-time "first administrator" claim. CRON_SECRET protects /api/cron/publish.
+  - variable: SETUP_KEY
+    secret: fools-diary-setup-key
+    availability: [RUNTIME]
+  - variable: CRON_SECRET
+    secret: fools-diary-cron-secret
+    availability: [RUNTIME]

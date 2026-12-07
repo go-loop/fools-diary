@@ -1,0 +1,9 @@
+{
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "storage": { "rules": "storage.rules" },
+  "apphosting": {
+    "backendId": "fools-diary",
+    "rootDir": "/",
+    "ignore": ["node_modules", ".git", "firebase-debug.*.log", "functions"]
+  }
+}

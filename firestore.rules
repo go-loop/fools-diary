@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Roles live in Firebase Auth custom claims, set only by the server (Admin SDK).
+    function role() { return request.auth != null && ('role' in request.auth.token) ? request.auth.token.role : 'none'; }
+    function isAdmin()  { return role() == 'admin'; }
+    function isEditor() { return role() in ['admin', 'editor']; }
+    function isStaff()  { return role() in ['admin', 'editor', 'author']; }
+    function owns(d)    { return d.authorId == request.auth.uid; }
+
+    // The public website reads through the Admin SDK on the server; browsers never read content directly.
+    match /users/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow write: if false;
+    }
+
+    match /posts/{id} {
+      allow read: if isEditor() || (isStaff() && owns(resource.data));
+      allow create: if isStaff() && owns(request.resource.data);
+      allow update: if isEditor() || (isStaff() && owns(resource.data) && owns(request.resource.data));
+      allow delete: if isEditor() || (isStaff() && owns(resource.data));
+      match /revisions/{rid} {
+        allow read, write: if isEditor() || (isStaff() && owns(get(/databases/$(database)/documents/posts/$(id)).data));
+      }
+    }
+
+    match /categories/{id} { allow read: if isStaff(); allow write: if isEditor(); }
+    match /tags/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff();
+      allow update, delete: if isEditor();
+    }
+    match /media/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.uploadedBy == request.auth.uid;
+      allow update, delete: if isEditor() || (isStaff() && resource.data.uploadedBy == request.auth.uid);
+    }
+    match /reusableBlocks/{id} { allow read: if isStaff(); allow write: if isEditor(); }
+
+    match /settings/{doc}       { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /settingsHistory/{id} { allow read, write: if isAdmin(); }
+    match /themes/{id}          { allow read: if isStaff(); allow write: if isAdmin(); }
+
+    // Custom CSS/JS/HTML: readable by admins only; ALL writes go through server API routes
+    // (validated, versioned, cache-revalidated). Browsers can never write code directly.
+    match /customCode/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+      match /versions/{vid} { allow read: if isAdmin(); allow write: if false; }
+    }
+    match /system/{doc} { allow read, write: if false; }
+  }
+}

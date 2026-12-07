@@ -1,0 +1,16 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function role() { return request.auth != null && ('role' in request.auth.token) ? request.auth.token.role : 'none'; }
+    function isStaff()  { return role() in ['admin', 'editor', 'author']; }
+
+    match /media/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isStaff()
+        && request.resource.size < 15 * 1024 * 1024
+        && (request.resource.contentType.matches('image/(png|jpeg|webp|gif|avif)')
+            || (role() == 'admin' && request.resource.contentType.matches('image/svg\\+xml|application/pdf|font/.*')));
+      allow delete: if isStaff();
+    }
+  }
+}
