@@ -26,7 +26,7 @@ const cleanMeta = (m: any) => {
   const kind = SCOPES.includes(m?.scope?.kind) ? m.scope.kind : 'global';
   return { location: loc, scope: { kind, value: String(m?.scope?.value || '').slice(0, 200) }, priority: Number.isFinite(+m?.priority) ? Math.round(+m.priority) : 10 };
 };
-const bust = () => { revalidateTag('code'); revalidatePath('/', 'layout'); };
+const bust = () => { revalidateTag('code', { expire: 0 }); revalidatePath('/', 'layout'); };
 
 /** All custom-code writes happen here: admin-only, validated, versioned, and cache-revalidated. */
 export async function POST(req: Request) {

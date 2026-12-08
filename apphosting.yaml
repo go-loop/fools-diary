@@ -28,10 +28,23 @@ env:
     availability: [BUILD, RUNTIME]
 
   # Server-only secrets. Create each with:  firebase apphosting:secrets:set <name>
-  # SETUP_KEY gates the one-time "first administrator" claim. CRON_SECRET protects /api/cron/publish.
+  # SETUP_KEY gates the one-time "first administrator" claim.
   - variable: SETUP_KEY
     secret: fools-diary-setup-key
     availability: [RUNTIME]
-  - variable: CRON_SECRET
-    secret: fools-diary-cron-secret
-    availability: [RUNTIME]
+
+  # OPTIONAL. Remove the leading "# " only AFTER creating the matching secret, otherwise the rollout fails.
+  # Email (newsletter and comment notifications):
+  # - variable: EMAIL_PROVIDER
+  #   value: "brevo"          # or "resend"
+  #   availability: [RUNTIME]
+  # - variable: EMAIL_FROM
+  #   value: "Fools' Diary <you@your-domain.example>"
+  #   availability: [RUNTIME]
+  # - variable: EMAIL_API_KEY
+  #   secret: fools-diary-email-key
+  #   availability: [RUNTIME]
+  # Exact-time scheduled publishing:
+  # - variable: CRON_SECRET
+  #   secret: fools-diary-cron-secret
+  #   availability: [RUNTIME]

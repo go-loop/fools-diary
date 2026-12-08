@@ -2,7 +2,7 @@ import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, setDoc } f
 import { api, fbDb } from '../firebase/client';
 import type { Post, Term } from '../types';
 import { blocksToText, countWords, makeBlock } from '../blocks/utils';
-import { readingMinutes, slugify, uid } from '../utils';
+import { readingMinutes, seriesSlugOf, slugify, uid } from '../utils';
 
 export function blankPost(type: 'post' | 'page', user: { uid: string; displayName?: string | null; email?: string | null }, template = 'standard'): Post {
   const now = Date.now();
@@ -15,7 +15,7 @@ export function derive(p: Post, cats: Term[], tags: Term[]): Post {
   const text = blocksToText(p.blocks), words = countWords(text);
   return {
     ...p, categorySlugs: cats.filter((c) => p.categoryIds.includes(c.id)).map((c) => c.slug), tagSlugs: tags.filter((t) => p.tagIds.includes(t.id)).map((t) => t.slug),
-    wordCount: words, readingTime: readingMinutes(words), searchText: (p.title + ' ' + text).slice(0, 20000),
+    seriesSlug: seriesSlugOf(p.seriesName), wordCount: words, readingTime: readingMinutes(words), searchText: (p.title + ' ' + text).slice(0, 20000),
     excerpt: p.excerpt || (text.length > 40 ? text.slice(0, 200).replace(/\s+\S*$/, '') + '…' : ''),
   };
 }

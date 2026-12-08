@@ -2,43 +2,20 @@
 
 A publishing platform for mathematical writing: a public website plus a dashboard with a block editor,
 first-class LaTeX, a media library, scheduling, SEO tools, a live theme customizer, and an admin-only
-custom CSS/JS/HTML system with drafts, preview, version history and rollback.
+custom CSS/JS/HTML system with drafts, preview, version history and rollback. Readers get comments,
+an email newsletter, series, author pages and translations.
 
-**Stack:** Next.js 14 (App Router) · Firebase Authentication, Firestore, Storage · Firebase App Hosting ·
+**Stack:** Next.js 16 (App Router) · Firebase Authentication, Firestore, Storage · Firebase App Hosting ·
 KaTeX (rendered on the server) · CodeMirror 6.
 
 ---
 
-## 1. Set up (about 20 minutes)
+## 1. Set up
 
-You need Node 20+, the Firebase CLI (`npm i -g firebase-tools`) and a Firebase project on the **Blaze** plan
-(App Hosting requires it; a small blog stays within the free allowances).
+Follow **[SETUP.md](SETUP.md)**: Node 22+, a Firebase project on the Blaze plan, and optionally an email service.
 
-1. **Create the project** in the Firebase console. Add a **Web app** and copy its config.
-2. **Authentication → Sign-in method:** enable *Email/Password* (and *Google* if you want it).
-3. **Firestore Database:** create it in production mode. **Storage:** create the default bucket.
-4. **Fill in `apphosting.yaml`** (the `NEXT_PUBLIC_FIREBASE_*` values and `NEXT_PUBLIC_SITE_URL`). Put the project
-   id in `.firebaserc`.
-5. **Create the two server secrets** (random, long):
-   ```bash
-   firebase apphosting:secrets:set fools-diary-setup-key     # gates the one-time “first admin” claim
-   firebase apphosting:secrets:set fools-diary-cron-secret   # optional, for exact-time scheduled publishing
-   ```
-6. **Deploy the security rules and indexes:** `npm run deploy:rules`
-7. **Create the App Hosting backend** (`firebase apphosting:backends:create`), connect your Git repo, and roll out.
-8. **Open `/admin/login`.** On a fresh project it shows *Set up your publication*: enter your name, email, a password
-   and the setup key. That account becomes the administrator, and setup closes permanently.
-   Optionally set `INITIAL_ADMIN_EMAIL` to restrict who may claim it.
-9. *(Optional)* In Authentication → Settings → User actions, untick **Enable create (sign-up)** once your admin exists.
-   Strangers who sign up have no role and can do nothing, but this closes the door entirely. Invite people from
-   **Users** (the server creates their account and gives you a password-setup link).
-
-**Local development:** `cp .env.example .env.local`, fill it in (for server access put a service-account JSON on one line
-in `FIREBASE_SERVICE_ACCOUNT`, or set `GOOGLE_APPLICATION_CREDENTIALS`), then `npm install && npm run dev`.
-
-> **Build flags.** `next.config.mjs` sets `typescript.ignoreBuildErrors` and `eslint.ignoreDuringBuilds` to `true`
-> because this code base was written and tested without being able to run `npm install` (see §8). Run
-> `npm run typecheck` once; when it is clean, set both flags to `false`. `npm test` runs the logic and KaTeX tests.
+> `next.config.mjs` sets `typescript.ignoreBuildErrors` to `true` because this code has not been type-checked against the
+> real packages (see §8). Run `npm run typecheck`; when it is clean, set the flag to `false`.
 
 ---
 
@@ -78,6 +55,21 @@ you type, before saving**. The eye button opens the same preview in a new tab.
 **SEO.** Per article: SEO title, description, canonical URL, social image, keywords, noindex/nofollow, with a search-result
 preview and checks. Site-wide: title template, defaults, robots.txt, verification codes. The site also generates
 `/sitemap.xml`, `/feed.xml`, Open Graph/Twitter metadata and JSON-LD (`BlogPosting`, breadcrumbs).
+
+---
+
+### Readers and community
+
+* **Comments** with one level of replies and `$…$` maths. Held for approval by default; spam checks, blocked words,
+  rate limits and optional auto-closing. Writers moderate comments on their own posts and reply with an *Author* badge.
+* **Newsletter** with confirmed opt-in, one-click unsubscribe, test send, resumable sending and CSV export (Brevo or Resend).
+* **Applause, view counts, sharing, reading progress, copy buttons on code**, each of the first three switchable.
+* **Series**, **author pages** (*Your profile*), and **translations** linked with `hreflang`. Interface text for readers is
+  available in English, Hindi, Spanish, French and German; the dashboard is in English.
+* **Redirects**: made automatically when a published address changes, or by hand.
+* **Insights**: views, finished reads, applause, traffic sources, devices, subscribers and comments over 7, 30 or 90 days,
+  with CSV export and no cookies. Google Analytics is optional and, by default, loads only after the reader agrees.
+* **Review workflow** (optional): authors submit, editors and administrators publish.
 
 ---
 
@@ -188,7 +180,8 @@ Because this feature needs inline scripts, the public site ships without a stric
 ```
 app/(site)/…           public pages: home, /posts/[slug], /[slug] (pages), category, tag, search, archive (ISR, 60 s)
 app/(admin)/admin/…    dashboard (client app, rules-enforced)        app/(preview)/preview   live preview route
-app/api/…              setup · users · revalidate · slug · code (publish/rollback) · cron/publish
+app/api/…              setup · users · revalidate · slug · code · cron/publish · comments · newsletter · engage · profile
+                       admin/{comments, newsletter, redirects, stats}
 app/sitemap.ts, robots.txt/route.ts, feed.xml/route.ts
 components/render/     BlockRenderer — ONE renderer used by the public site, the editor preview and widgets
 components/site/       header, footer, widgets, post view, lists, custom-code injection
@@ -200,7 +193,8 @@ extensions/            where your own blocks plug in
 ```
 
 **Firestore:** `posts` (+ `revisions`), `categories`, `tags`, `media`, `reusableBlocks`, `themes`, `users`,
-`settings/site` (+ `settingsHistory`), `customCode` (+ `versions`), `system/setup`. Posts and pages share the `posts` collection (`type`).
+`settings/site` (+ `settingsHistory`), `customCode` (+ `versions`), `system/setup`,
+and server-only `comments`, `subscribers`, `campaigns`, `redirects`, `profiles`, `stats`, `statsDaily`, `rateLimits`. Posts and pages share the `posts` collection (`type`).
 An article’s blocks live in the document (1 MB limit; the editor warns near it).
 
 **Caching:** pages are ISR (60 s). Saving, publishing, settings changes and code publishing call `/api/revalidate` (tag-based) so changes
@@ -227,25 +221,23 @@ Add macro packages in `lib/math/packages.ts`, theme presets in `lib/defaults.ts`
 
 ## 8. What has and has not been verified
 
-This code base was produced in an environment **without network access**, so `npm install`, `next build`, and live Firebase were not available. What was done instead:
+The code was written in environments where `npm install` was not possible.
 
-* all 94 TypeScript/TSX files parse, and every page, route and component bundles with all internal imports resolved;
-* 18 automated tests, shipped as `npm test` (preamble parser, numbering and cross-references, sanitiser, CSS filter, block tree operations, scope matching, theme CSS);
-* **241 checks against real KaTeX 0.16** (included in `npm test`): every macro of every built-in package, every palette template, every commutative-diagram template and every
-  numbering/environment combination renders without error; the `\tag{\htmlId{…}}` anchoring approach was confirmed to work;
-* a server-side render of a full article (theorems, proofs, labels, diagrams, tables, embeds, sandboxed HTML, reusable blocks, hostile inputs) through the real
-  components, asserting output and that script/`javascript:`/CSS-`url()` payloads are neutralised;
-* 32 behaviours of the block editor driven in a real headless Chromium (typing, `$…$` auto-maths, Enter splitting, slash inserter, nested theorem editing, equation
-  numbering and labels, error hints, list editing, formatting, inline-maths dialog, reorder/delete/undo) with zero console errors; and a smoke test of all 15 admin
-  screens (customizer publish, tabs, math test bench, post editor sidebar and preview mode, code editor).
+* **Done:** every page, route and component bundles with internal imports resolved; the tests in `npm test` (logic, KaTeX
+  rendering, comment formatting, spam checks, redirect rules, translations) pass; the comment, newsletter and redirect API
+  routes were exercised against an in-memory stand-in for Firestore and the email service.
+* **Not done:** a real `next build` (also after the move to Next.js 16 and React 19), a type check against the real
+  packages, any round-trip to Firebase or an email provider, Firestore rules in the emulator, and a browser check of the
+  new screens.
 
-**Not exercised:** a real `next build`, Firebase Auth/Firestore/Storage/App Hosting round-trips, the CodeMirror extensions (stubbed in browser tests), and Firestore rules in the emulator.
-Expect to spend a little time on first-run issues (most likely a version-specific type error or an icon name); `npm run typecheck` will point to them. Running
-`firebase emulators:start` with the supplied rules is a good next check.
+Expect some first-run fixes.
+
+---
 
 ## 9. Known limitations
 
-* KaTeX does not support TikZ, xy-pic, `\label`/`\ref` natively (the platform adds them), `subequations` or `multline` (approximated).
-* Block content lives in the post document (1 MB). Very large books should be split into several posts.
-* Scheduled publishing is lazy (≤ ~1 min) unless you add the Cloud Scheduler job.
-* No comments, newsletter or multi-language features; no redirect manager.
+* KaTeX does not support TikZ, xy-pic or `subequations`; `multline` is approximated.
+* An article’s blocks live in one document (1 MB). Split very long works into a series.
+* Scheduled publishing is lazy (about a minute) unless you add the Cloud Scheduler job.
+* Formulas are not rendered inside emails.
+* Titles written only in a non-Latin script need a URL slug typed by hand.

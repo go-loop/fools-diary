@@ -10,6 +10,8 @@ import { fontsHref } from '@/lib/fonts';
 import { cn } from '@/lib/utils';
 import { Blocks } from '../render/BlockRenderer';
 import { HeaderNav, RouteEvents, ThemeToggle } from './Client';
+import { SubscribeForm } from './Engage';
+import { strings } from '@/lib/i18n';
 
 export const ThemeStyle = ({ s }: { s: SiteSettings }) => <style id="fd-theme" dangerouslySetInnerHTML={{ __html: themeToCss(s.theme) }} />;
 export const ThemeFonts = ({ s }: { s: SiteSettings }) => {
@@ -19,14 +21,16 @@ export const ThemeFonts = ({ s }: { s: SiteSettings }) => {
 const NavLink = ({ it }: { it: MenuItem }) => (/^\//.test(it.href) ? <Link href={it.href}>{it.label}</Link> : <a href={it.href} {...(it.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{it.label}</a>);
 
 export function WidgetView({ w, s, d }: { w: Widget; s: SiteSettings; d: ShellData }) {
+  const t = strings(s.general.language);
   const body = (() => {
     switch (w.type) {
       case 'text': return <div className="w-text" dangerouslySetInnerHTML={{ __html: sanitizeInline(w.html || '') }} />;
-      case 'menu': return <ul className="w-list">{(s.nav[w.menu || 'footer'] || []).map((i) => <li key={i.id}><NavLink it={i} /></li>)}</ul>;
+      case 'menu': return <ul className="w-list">{(s.nav[w.menu || 'footer'] || []).filter((i) => s.newsletter.enabled || i.href !== '/subscribe').map((i) => <li key={i.id}><NavLink it={i} /></li>)}</ul>;
       case 'recent': return <ul className="w-list">{d.recent.slice(0, w.count || 5).map((p) => <li key={p.id}><Link href={`/posts/${p.slug}`}>{p.title}</Link></li>)}</ul>;
       case 'categories': return <ul className="w-list">{d.categories.slice(0, w.count || 10).map((c) => <li key={c.id}><Link href={`/category/${c.slug}`}>{c.name}</Link></li>)}</ul>;
       case 'tags': return <ul className="w-chips">{d.tags.slice(0, w.count || 20).map((t) => <li key={t.id}><Link href={`/tag/${t.slug}`}>{t.name}</Link></li>)}</ul>;
-      case 'search': return <form role="search" action="/search" className="w-search"><label className="sr-only" htmlFor={`ws-${w.id}`}>Search</label><input id={`ws-${w.id}`} name="q" type="search" placeholder="Search the diary" /><button className="btn" type="submit">Search</button></form>;
+      case 'search': return <form role="search" action="/search" className="w-search"><label className="sr-only" htmlFor={`ws-${w.id}`}>{t.search}</label><input id={`ws-${w.id}`} name="q" type="search" placeholder={t.searchSite} /><button className="btn" type="submit">{t.search}</button></form>;
+      case 'subscribe': return s.newsletter.enabled ? <SubscribeForm lang={s.general.language} blurb={s.newsletter.blurb} id={`sub-${w.id}`} /> : null;
       case 'reusable': {
         const r = d.reusable[w.ref || '']; if (!r) return null;
         const blocks = expandReusable(r.blocks, d.reusable);
@@ -49,7 +53,7 @@ function SiteHeader({ s }: { s: SiteSettings }) {
         </Link>
         <HeaderNav items={s.nav.primary} />
         <div className="hdr-actions">
-          {h.showSearch ? <form role="search" action="/search" className="hdr-search"><label className="sr-only" htmlFor="hdr-q">Search</label><input id="hdr-q" name="q" type="search" placeholder="Search" /></form> : null}
+          {h.showSearch ? <form role="search" action="/search" className="hdr-search"><label className="sr-only" htmlFor="hdr-q">{strings(g.language).search}</label><input id="hdr-q" name="q" type="search" placeholder={strings(g.language).search} /></form> : null}
           {h.ctaLabel && h.ctaUrl ? <a className="btn btn-primary" href={h.ctaUrl}>{h.ctaLabel}</a> : null}
           {h.showThemeToggle ? <ThemeToggle defaultMode={s.theme.mode} /> : null}
         </div>

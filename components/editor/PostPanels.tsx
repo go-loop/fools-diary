@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { addDoc, collection, limit, orderBy, query } from 'firebase/firestore';
+import { addDoc, collection, limit, orderBy, query, where } from 'firebase/firestore';
+import { LANGUAGES } from '@/lib/i18n';
 import { RotateCcw, X } from 'lucide-react';
 import type { Block, Post, PostDesign, Term } from '@/lib/types';
 import { buildMacros } from '@/lib/math/katex';
@@ -21,6 +22,28 @@ async function ensureTerm(col: 'categories' | 'tags', name: string, existing: Te
   if (hit) return hit;
   const ref = await addDoc(collection(fbDb(), col), { name, slug, description: '', parentId: null });
   return { id: ref.id, name, slug };
+}
+/** Language, translation link, series and comment switch. */
+function PublishingExtras({ post, upd }: { post: Post; upd: Upd }) {
+  const { role, user } = useAuth(), { settings } = useSite();
+  const { data } = useQuery<Post>(() => {
+    if (!user) return null;
+    const c = collection(fbDb(), 'posts');
+    return can(role, 'admin', 'editor') ? query(c, orderBy('updatedAt', 'desc'), limit(300)) : query(c, where('authorId', '==', user.uid), orderBy('updatedAt', 'desc'), limit(300));
+  }, [user?.uid, role]);
+  const same = (data || []).filter((p) => (p.type || 'post') === post.type && p.id !== post.id && p.status !== 'trash');
+  const series = [...new Set(same.map((p) => p.seriesName).filter(Boolean))] as string[];
+  return (
+    <>
+      <label className="a-field"><span>Language</span><select value={post.lang || ''} onChange={(e) => upd({ lang: e.target.value })}><option value="">Site language ({settings.general.language})</option>{LANGUAGES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
+      <label className="a-field"><span>Translation of</span><select value={post.translationOf || ''} onChange={(e) => upd({ translationOf: e.target.value })}><option value="">Not a translation</option>{same.filter((p) => !p.translationOf).map((p) => <option key={p.id} value={p.id}>{p.title || 'Untitled'}</option>)}</select><small>Links the two versions so readers can switch language.</small></label>
+      {post.type === 'post' ? <>
+        <label className="a-field"><span>Series</span><input list="series-options" value={post.seriesName || ''} maxLength={100} onChange={(e) => upd({ seriesName: e.target.value })} placeholder="e.g. A tour of Galois theory" /><datalist id="series-options">{series.map((s) => <option key={s} value={s} />)}</datalist><small>Use a series to split a long work into parts.</small></label>
+        {post.seriesName ? <label className="a-field"><span>Part number</span><input type="number" min={1} value={post.seriesPart ?? ''} onChange={(e) => upd({ seriesPart: e.target.value ? Number(e.target.value) : null })} /></label> : null}
+        <label className="a-toggle"><input type="checkbox" checked={post.allowComments !== false} onChange={(e) => upd({ allowComments: e.target.checked })} /><span>Allow comments on this article</span></label>
+      </> : null}
+    </>
+  );
 }
 export function PostPanel({ post, upd, cats, tags, onSlug }: { post: Post; upd: Upd; cats: Term[]; tags: Term[]; onSlug: () => void }) {
   const { settings } = useSite(), { role } = useAuth(), pick = useMediaPicker(), { toast } = useDialogs(), [tagIn, setTagIn] = useState('');
@@ -49,6 +72,7 @@ export function PostPanel({ post, upd, cats, tags, onSlug }: { post: Post; upd: 
         <div className="a-chips">{post.tagIds.map((id) => { const t = tags.find((x) => x.id === id); return t ? <span key={id} className="a-chip">{t.name}<button type="button" aria-label={`Remove ${t.name}`} onClick={() => upd({ tagIds: post.tagIds.filter((x) => x !== id) })}><X size={12} /></button></span> : null; })}</div>
         <input list="tag-options" value={tagIn} placeholder="Add a tag and press Enter" onChange={(e) => setTagIn(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(tagIn); } }} />
         <datalist id="tag-options">{tags.filter((t) => !post.tagIds.includes(t.id)).map((t) => <option key={t.id} value={t.name} />)}</datalist></div>
+      <PublishingExtras post={post} upd={upd} />
     </div>
   );
 }

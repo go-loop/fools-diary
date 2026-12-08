@@ -7,6 +7,9 @@ import { globalCode } from '@/components/site/CustomCode';
 import { FD_GLOBAL, THEME_INIT } from '@/components/site/theme-init';
 import { buildMetadata } from '@/lib/seo';
 import { siteUrl } from '@/lib/utils';
+import { textDir } from '@/lib/i18n';
+import { gaId } from '@/lib/analytics';
+import { Analytics } from '@/components/site/Analytics';
 import '@/extensions/blocks';
 
 export const revalidate = 60;
@@ -18,7 +21,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const s = await loadSettings();
   const [d, code] = await Promise.all([getShellData(s), globalCode()]);
   return (
-    <html lang={s.general.language || 'en'} suppressHydrationWarning>
+    <html lang={s.general.language || 'en'} dir={textDir(s.general.language)} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         <ThemeStyle s={s} />
@@ -30,6 +33,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         {code.bodyStart}
         <SiteShell s={s} d={d}>{children}</SiteShell>
         {code.footer}
+        {gaId(s.analytics.gaId) ? <Analytics id={gaId(s.analytics.gaId)} ask={s.analytics.askConsent} lang={s.general.language} /> : null}
       </body>
     </html>
   );

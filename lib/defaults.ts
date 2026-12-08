@@ -65,7 +65,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     socials: [],
   },
   reading: { postsPerPage: 10, homepage: 'latest', homepageId: '', showExcerpts: true, feedItems: 20 },
-  writing: { autosaveSeconds: 8, defaultTemplate: 'standard', hiddenBlocks: [], editorFont: 'theme', editorWidth: 760, spellcheck: true, matchTheme: true, editorCss: '' },
+  writing: { requireReview: false, autosaveSeconds: 8, defaultTemplate: 'standard', hiddenBlocks: [], editorFont: 'theme', editorWidth: 760, spellcheck: true, matchTheme: true, editorCss: '' },
   seo: { titleTemplate: '%title% — %site%', description: 'Essays, proofs and notes on mathematics, written near the end of everything.', ogImage: '', twitter: '', robots: 'User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /preview/\nDisallow: /api/', noindexSite: false, googleVerification: '', bingVerification: '', jsonLd: true },
   header: { layout: 'classic', sticky: true, style: 'blur', showSearch: true, showThemeToggle: true, showTagline: false, ctaLabel: '', ctaUrl: '' },
   footer: {
@@ -79,7 +79,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   sidebar: { widgets: [{ id: 's1', type: 'search', title: 'Search' }, { id: 's2', type: 'recent', title: 'Recent', count: 5 }, { id: 's3', type: 'tags', title: 'Tags', count: 20 }] },
   nav: {
     primary: [{ id: 'n1', label: 'Home', href: '/' }, { id: 'n2', label: 'Archive', href: '/archive' }, { id: 'n3', label: 'About', href: '/about' }],
-    footer: [{ id: 'm1', label: 'RSS feed', href: '/feed.xml' }, { id: 'm2', label: 'Archive', href: '/archive' }],
+    footer: [{ id: 'm1', label: 'RSS feed', href: '/feed.xml' }, { id: 'm2', label: 'Archive', href: '/archive' }, { id: 'm3', label: 'Subscribe', href: '/subscribe' }],
   },
   theme: THEME_PRESETS[0],
   math: {
@@ -87,4 +87,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     output: 'htmlAndMathml', leqno: false, fleqn: false, maxExpand: 1000, numberWithin: 'none', sharedCounter: true, numberSections: false, theoremKinds: BUILTIN_THEOREMS,
   },
   templates: DEFAULT_TEMPLATES,
+  engagement: { comments: true, moderation: 'all', closeAfterDays: 0, blockedWords: '', notifyEmail: '', likes: true, views: true, share: true, progressBar: true, authorBox: true },
+  analytics: { gaId: '', askConsent: true },
+  newsletter: { enabled: false, heading: 'New entries by email', blurb: 'One message when something new is written. Leave whenever you like.', footerNote: '' },
 };

@@ -19,7 +19,7 @@ const pal = (m: 'light' | 'dark'): Field[] => PAL.map(([k, l]) => ({ t: 'color',
 const num = (k: string, label: string, unit?: string, min?: number, max?: number, step?: number): Field => ({ t: 'number', k, label, unit, min, max, step });
 const sel = (k: string, label: string, options: any[], cast?: 'number'): Field => ({ t: 'select', k, label, options, cast });
 const WIDGET: Field[] = [
-  sel('type', 'Type', ['text', 'menu', 'recent', 'categories', 'tags', 'search', 'reusable']), { t: 'text', k: 'title', label: 'Title' },
+  sel('type', 'Type', ['text', 'menu', 'recent', 'categories', 'tags', 'search', 'reusable', 'subscribe']), { t: 'text', k: 'title', label: 'Title' },
   { t: 'textarea', k: 'html', label: 'Text (bold, italic and links allowed)', rows: 3, show: (w) => w.type === 'text' }, { ...sel('menu', 'Menu', ['footer', 'primary']), show: (w: any) => w.type === 'menu' } as Field,
   { t: 'number', k: 'count', label: 'How many', show: (w) => ['recent', 'categories', 'tags'].includes(w.type) },
   { t: 'custom', show: (w) => w.type === 'reusable', render: ({ root, set }) => <ReusablePicker value={root.ref} onChange={(v) => set('ref', v)} /> },

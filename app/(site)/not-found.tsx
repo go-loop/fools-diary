@@ -1,4 +1,8 @@
 import Link from 'next/link';
-export default function NotFound() {
-  return <div className="wrap list-frame"><header className="list-head"><h1>Nothing at this address</h1><p>The page may have been moved, unpublished, or never existed. <Link href="/">Return to the diary</Link> or <Link href="/search">search</Link>.</p></header></div>;
+import { loadSettings } from '@/lib/data/public';
+import { strings } from '@/lib/i18n';
+
+export default async function NotFound() {
+  const t = strings((await loadSettings()).general.language);
+  return <div className="wrap list-frame"><header className="list-head"><h1>{t.notFound}</h1><p>{t.notFoundText} <Link href="/">{t.back}</Link> · <Link href="/search">{t.search}</Link></p></header></div>;
 }

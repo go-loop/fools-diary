@@ -8,10 +8,9 @@ const security = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // Flip both to false once `npm run typecheck` is clean in your environment.
+  // Set to false once `npm run typecheck` is clean in your environment.
   typescript: { ignoreBuildErrors: true },
-  eslint: { ignoreDuringBuilds: true },
-  experimental: { serverComponentsExternalPackages: ['firebase-admin'] },
+  serverExternalPackages: ['firebase-admin'],
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'firebasestorage.googleapis.com' },

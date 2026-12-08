@@ -3,7 +3,7 @@ import { fail, requireRole } from '@/lib/firebase/server-auth';
 import { slugify, uid } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
-const RESERVED = ['admin', 'api', 'preview', 'posts', 'category', 'tag', 'search', 'archive', 'page', 'feed.xml', 'sitemap.xml', 'robots.txt', '_next'];
+const RESERVED = ['admin', 'api', 'preview', 'posts', 'category', 'tag', 'search', 'archive', 'page', 'author', 'series', 'subscribe', 'newsletter', 'feed.xml', 'sitemap.xml', 'robots.txt', '_next'];
 /** Returns a slug that is unique among posts/pages of the same type (checked with the Admin SDK, so authors can use it too). */
 export async function POST(req: Request) {
   try {

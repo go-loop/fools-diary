@@ -8,6 +8,13 @@ service cloud.firestore {
     function isStaff()  { return role() in ['admin', 'editor', 'author']; }
     function owns(d)    { return d.authorId == request.auth.uid; }
 
+    // When "authors must submit for review" is on, authors may not make anything public themselves.
+    function reviewRequired() {
+      return exists(/databases/$(database)/documents/settings/site)
+        && get(/databases/$(database)/documents/settings/site).data.get('writing', {}).get('requireReview', false) == true;
+    }
+    function mayHaveStatus(status) { return isEditor() || status in ['draft', 'pending', 'trash'] || !reviewRequired(); }
+
     // The public website reads through the Admin SDK on the server; browsers never read content directly.
     match /users/{uid} {
       allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
@@ -16,8 +23,8 @@ service cloud.firestore {
 
     match /posts/{id} {
       allow read: if isEditor() || (isStaff() && owns(resource.data));
-      allow create: if isStaff() && owns(request.resource.data);
-      allow update: if isEditor() || (isStaff() && owns(resource.data) && owns(request.resource.data));
+      allow create: if isStaff() && owns(request.resource.data) && mayHaveStatus(request.resource.data.status);
+      allow update: if isEditor() || (isStaff() && owns(resource.data) && owns(request.resource.data) && mayHaveStatus(request.resource.data.status));
       allow delete: if isEditor() || (isStaff() && owns(resource.data));
       match /revisions/{rid} {
         allow read, write: if isEditor() || (isStaff() && owns(get(/databases/$(database)/documents/posts/$(id)).data));
@@ -49,5 +56,15 @@ service cloud.firestore {
       match /versions/{vid} { allow read: if isAdmin(); allow write: if false; }
     }
     match /system/{doc} { allow read, write: if false; }
+
+    // Reader data is reached only through server API routes. Browsers get nothing here, signed in or not.
+    match /comments/{id}    { allow read, write: if false; }
+    match /subscribers/{id} { allow read, write: if false; }
+    match /campaigns/{id}   { allow read, write: if false; }
+    match /redirects/{id}   { allow read, write: if false; }
+    match /profiles/{id}    { allow read, write: if false; }
+    match /stats/{id}       { allow read, write: if false; }
+    match /statsDaily/{id}  { allow read, write: if false; }
+    match /rateLimits/{id}  { allow read, write: if false; }
   }
 }

@@ -26,6 +26,9 @@ export interface Post {
   createdAt: number; updatedAt: number; updatedBy?: string;
   seo: Seo; design: PostDesign; mathMacros?: string;
   wordCount: number; readingTime: number; searchText: string;
+  /** Reader features (all optional so existing documents keep working). */
+  allowComments?: boolean; lang?: string; translationOf?: string;
+  seriesName?: string; seriesSlug?: string; seriesPart?: number | null;
 }
 export type PostMeta = Omit<Post, 'blocks' | 'searchText'>;
 export interface Term { id: string; name: string; slug: string; description?: string; parentId?: string | null }
@@ -35,7 +38,7 @@ export interface Media {
 }
 export interface ReusableBlock { id: string; title: string; blocks: Block[]; updatedAt: number }
 export interface MenuItem { id: string; label: string; href: string; newTab?: boolean; children?: MenuItem[] }
-export interface Widget { id: string; type: 'text' | 'menu' | 'recent' | 'categories' | 'tags' | 'search' | 'reusable'; title?: string; html?: string; menu?: 'primary' | 'footer'; count?: number; ref?: string }
+export interface Widget { id: string; type: 'text' | 'menu' | 'recent' | 'categories' | 'tags' | 'search' | 'reusable' | 'subscribe'; title?: string; html?: string; menu?: 'primary' | 'footer'; count?: number; ref?: string }
 
 export interface Palette { bg: string; surface: string; text: string; muted: string; primary: string; primaryText: string; accent: string; border: string; link: string; code: string; mark: string }
 export interface Theme {
@@ -59,7 +62,7 @@ export interface ArticleTemplate {
 export interface SiteSettings {
   general: { title: string; tagline: string; language: string; logoUrl: string; faviconUrl: string; footerText: string; socials: { id: string; label: string; url: string }[] };
   reading: { postsPerPage: number; homepage: 'latest' | 'page'; homepageId: string; showExcerpts: boolean; feedItems: number };
-  writing: { autosaveSeconds: number; defaultTemplate: string; hiddenBlocks: string[]; editorFont: 'theme' | 'serif' | 'sans' | 'mono'; editorWidth: number; spellcheck: boolean; matchTheme: boolean; editorCss: string };
+  writing: { requireReview: boolean; autosaveSeconds: number; defaultTemplate: string; hiddenBlocks: string[]; editorFont: 'theme' | 'serif' | 'sans' | 'mono'; editorWidth: number; spellcheck: boolean; matchTheme: boolean; editorCss: string };
   seo: { titleTemplate: string; description: string; ogImage: string; twitter: string; robots: string; noindexSite: boolean; googleVerification: string; bingVerification: string; jsonLd: boolean };
   header: { layout: 'classic' | 'centered' | 'split' | 'minimal'; sticky: boolean; style: 'solid' | 'blur' | 'transparent'; showSearch: boolean; showThemeToggle: boolean; showTagline: boolean; ctaLabel: string; ctaUrl: string };
   footer: { layout: 'columns' | 'centered' | 'minimal'; columns: { id: string; title: string; widgets: Widget[] }[]; showCredit: boolean };
@@ -68,7 +71,17 @@ export interface SiteSettings {
   theme: Theme;
   math: MathSettings;
   templates: ArticleTemplate[];
+  engagement: { comments: boolean; moderation: 'all' | 'auto'; closeAfterDays: number; blockedWords: string; notifyEmail: string; likes: boolean; views: boolean; share: boolean; progressBar: boolean; authorBox: boolean };
+  analytics: { gaId: string; askConsent: boolean };
+  newsletter: { enabled: boolean; heading: string; blurb: string; footerNote: string };
 }
+export type CommentStatus = 'pending' | 'approved' | 'spam';
+export interface Comment {
+  id: string; postId: string; postSlug: string; postTitle: string; parentId: string | null; name: string; email: string; body: string;
+  status: CommentStatus; createdAt: number; isStaff?: boolean; ipHash?: string;
+}
+export interface PublicComment { id: string; parentId: string | null; name: string; html: string; createdAt: number; isStaff: boolean }
+export interface Profile { uid: string; slug: string; displayName: string; bio: string; avatar: string; website: string }
 export type CodeType = 'css' | 'js' | 'html';
 export type CodeLocation = 'head' | 'body-start' | 'footer' | 'inline';
 export interface CodeScope { kind: 'global' | 'posts' | 'pages' | 'post' | 'category' | 'tag' | 'path'; value?: string }

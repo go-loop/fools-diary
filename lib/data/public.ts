@@ -2,11 +2,12 @@ import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { adminDb } from '../firebase/admin';
 import { DEFAULT_SETTINGS } from '../defaults';
-import { deepMerge } from '../utils';
-import type { CodeEntry, Post, PostMeta, ReusableBlock, SiteSettings, Term } from '../types';
+import { mergeSettings } from './settings';
+import type { CodeEntry, Post, PostMeta, Profile, ReusableBlock, SiteSettings, Term } from '../types';
+import { Redirect, normalizeFrom } from '../redirect-rules';
 
-export const mergeSettings = (stored: any): SiteSettings => deepMerge(DEFAULT_SETTINGS, stored || {});
-const META = ['type', 'title', 'slug', 'status', 'excerpt', 'authorId', 'authorName', 'categoryIds', 'categorySlugs', 'tagIds', 'tagSlugs', 'featured', 'publishAt', 'publishedAt', 'createdAt', 'updatedAt', 'seo', 'design', 'wordCount', 'readingTime'];
+export { mergeSettings };
+const META = ['type', 'title', 'slug', 'status', 'excerpt', 'authorId', 'authorName', 'categoryIds', 'categorySlugs', 'tagIds', 'tagSlugs', 'featured', 'publishAt', 'publishedAt', 'createdAt', 'updatedAt', 'seo', 'design', 'wordCount', 'readingTime', 'allowComments', 'lang', 'translationOf', 'seriesName', 'seriesSlug', 'seriesPart'];
 
 const cachedSettings = unstable_cache(async () => mergeSettings((await adminDb().doc('settings/site').get()).data()), ['settings'], { tags: ['settings'], revalidate: 300 });
 /** Never throws: falls back to defaults so the site renders even before Firebase is configured. */
@@ -33,15 +34,19 @@ const cachedMeta = unstable_cache(async (): Promise<PostMeta[]> => {
 export async function getAllMeta(type: 'post' | 'page' | 'any' = 'post'): Promise<PostMeta[]> {
   try { const all = await cachedMeta(); return type === 'any' ? all : all.filter((p) => (p.type || 'post') === type); } catch (e) { console.warn('[posts] unavailable:', (e as Error).message); return []; }
 }
-const cachedSearch = unstable_cache(async () => {
+/** Kept in server memory: the combined text of many articles exceeds Next's 2 MB data-cache item limit. */
+let searchCache: { at: number; rows: any[] } | null = null;
+async function searchRows() {
+  if (searchCache && Date.now() - searchCache.at < 120_000) return searchCache.rows;
   const snap = await adminDb().collection('posts').where('status', '==', 'published').select('title', 'slug', 'excerpt', 'searchText', 'type', 'publishedAt', 'featured', 'tagSlugs', 'categorySlugs', 'readingTime', 'authorName').get();
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() })) as any[];
-}, ['posts-search'], { tags: ['posts'], revalidate: 300 });
+  searchCache = { at: Date.now(), rows: snap.docs.map((d) => ({ id: d.id, ...d.data() })) };
+  return searchCache.rows;
+}
 export async function searchPosts(q: string) {
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   let rows: any[] = [];
-  try { rows = await cachedSearch(); } catch (e) { return []; }
+  try { rows = await searchRows(); } catch (e) { return []; }
   return rows.map((r) => {
     const t = (r.title || '').toLowerCase(), body = ((r.excerpt || '') + ' ' + (r.searchText || '')).toLowerCase();
     let score = 0;
@@ -91,4 +96,27 @@ export async function getShellData(s: SiteSettings): Promise<ShellData> {
     need('recent') ? getAllMeta('post') : [], getReusable(ws.filter((w) => w.type === 'reusable' && w.ref).map((w) => w.ref!)),
   ]);
   return { categories, tags, recent: all.slice(0, 10), reusable };
+}
+
+const cachedRedirects = unstable_cache(async (): Promise<Redirect[]> => {
+  const snap = await adminDb().collection('redirects').limit(2000).get();
+  return snap.docs.map((d) => d.data() as Redirect);
+}, ['redirects'], { tags: ['redirects'], revalidate: 300 });
+export async function findRedirect(path: string): Promise<Redirect | null> {
+  const from = normalizeFrom(path);
+  if (!from) return null;
+  try { return (await cachedRedirects()).find((r) => r.from === from) || null; } catch (e) { return null; }
+}
+const cachedProfiles = unstable_cache(async (): Promise<Profile[]> => {
+  const snap = await adminDb().collection('profiles').get();
+  return snap.docs.map((d) => ({ uid: d.id, ...d.data() }) as Profile);
+}, ['profiles'], { tags: ['profiles'], revalidate: 300 });
+export async function getProfiles(): Promise<Profile[]> { try { return await cachedProfiles(); } catch (e) { return []; } }
+
+export const seriesParts = (all: PostMeta[], slug?: string) =>
+  slug ? all.filter((p) => p.seriesSlug === slug).sort((a, b) => (a.seriesPart || 999) - (b.seriesPart || 999) || (a.publishedAt || 0) - (b.publishedAt || 0)) : [];
+/** Other language versions: articles sharing a translation group (the original's id). */
+export function translationsOf(all: PostMeta[], p: { id: string; translationOf?: string }) {
+  const group = p.translationOf || p.id;
+  return all.filter((x) => x.id !== p.id && (x.id === group || x.translationOf === group));
 }

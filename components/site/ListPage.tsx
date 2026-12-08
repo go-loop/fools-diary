@@ -11,8 +11,8 @@ export async function ListPage({ posts, page, base = '', title, intro, hero }: P
   return (
     <ListFrame s={s} d={d}>
       {hero ? <header className="home-hero"><h1>{s.general.title}</h1><p>{s.general.tagline}</p></header> : title ? <header className="list-head"><h1>{title}</h1>{intro ? <p>{intro}</p> : null}</header> : null}
-      <PostList posts={slice} layout={s.theme.layout.homeLayout} showExcerpt={s.reading.showExcerpts} cardStyle={s.theme.layout.cardStyle} />
-      <Pagination page={page} pages={pages} base={base} />
+      <PostList posts={slice} layout={s.theme.layout.homeLayout} showExcerpt={s.reading.showExcerpts} cardStyle={s.theme.layout.cardStyle} lang={s.general.language} />
+      <Pagination page={page} pages={pages} base={base} lang={s.general.language} />
     </ListFrame>
   );
 }

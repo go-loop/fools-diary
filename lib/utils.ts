@@ -8,6 +8,11 @@ export const cn = (...c: any[]) => c.filter(Boolean).join(' ');
 export const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 export const slugify = (s: string) =>
   (s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90);
+/** Series names in non-Latin scripts slugify to nothing, so give those a stable hashed address. */
+export const seriesSlugOf = (name?: string) => {
+  const n = (name || '').trim();
+  return n ? slugify(n) || 'series-' + Array.from(n).reduce((h, c) => (Math.imul(h, 31) + c.codePointAt(0)!) >>> 0, 7).toString(36) : '';
+};
 export const escapeHtml = (s: string) => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const stripTags = (s: string) => (s || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 export const fmtDate = (ms?: number | null, opts: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric' }, locale = 'en-GB') =>

@@ -70,7 +70,7 @@ function renderBlock(b: Block, ctx: RenderCtx): React.ReactNode {
     case 'quote':
       return <blockquote><p dangerouslySetInnerHTML={html(renderInline(a.html || '', ctx))} />{a.cite ? <footer>{a.cite}</footer> : null}</blockquote>;
     case 'code':
-      return <figure className="code-fig"><pre><code className={`hljs language-${safeClass(a.language || 'plaintext')}`} dangerouslySetInnerHTML={html(highlight(a.code || '', a.language))} /></pre>{a.caption ? <figcaption>{a.caption}</figcaption> : null}</figure>;
+      return <figure className="code-fig"><div className="code-wrap"><pre><code className={`hljs language-${safeClass(a.language || 'plaintext')}`} dangerouslySetInnerHTML={html(highlight(a.code || '', a.language))} /></pre></div>{a.caption ? <figcaption>{a.caption}</figcaption> : null}</figure>;
     case 'image':
       if (!a.url) return ctx.preview ? <div className="placeholder">Choose an image</div> : null;
       return (

@@ -39,6 +39,7 @@ export async function DELETE(req: Request) {
     if (uid === me.uid) throw new HttpError(400, 'You cannot delete your own account.');
     await adminAuth().deleteUser(uid);
     await adminDb().doc(`users/${uid}`).delete();
+    await adminDb().doc(`profiles/${uid}`).delete();
     return Response.json({ ok: true });
   } catch (e) { return fail(e); }
 }
