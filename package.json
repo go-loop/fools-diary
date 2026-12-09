@@ -1,0 +1,48 @@
+{
+  "name": "fools-diary",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Fools' Diary near the Apocalypse \u2014 a Next.js + Firebase publishing platform for mathematical writing",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes",
+    "test": "tsx --test tests/logic.test.ts tests/features.test.ts tests/free-stack.test.ts"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.18.1",
+    "@codemirror/commands": "^6.7.1",
+    "@codemirror/lang-css": "^6.3.0",
+    "@codemirror/lang-html": "^6.4.9",
+    "@codemirror/lang-javascript": "^6.2.2",
+    "@codemirror/language": "^6.10.3",
+    "@codemirror/legacy-modes": "^6.4.1",
+    "@codemirror/lint": "^6.8.2",
+    "@codemirror/state": "^6.4.1",
+    "@codemirror/theme-one-dark": "^6.1.2",
+    "@codemirror/view": "^6.34.1",
+    "acorn": "^8.12.1",
+    "codemirror": "^6.0.1",
+    "firebase": "^10.14.1",
+    "firebase-admin": "^13.0.0",
+    "highlight.js": "^11.10.0",
+    "katex": "^0.16.11",
+    "lucide-react": "0.454.0",
+    "next": "^16.5.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.7",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2"
+  }
+}
