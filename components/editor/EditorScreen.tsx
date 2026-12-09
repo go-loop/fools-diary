@@ -20,7 +20,7 @@ import { DesignPanel, HistoryPanel, MathPanel, PostPanel, SeoPanel } from './Pos
 export function EditorScreen({ id, type }: { id: string; type: 'post' | 'page' }) {
   const { user, role } = useAuth(), { settings } = useSite(), { toast, confirm } = useDialogs();
   const [post, setPost] = useState<Post | null>(null), [err, setErr] = useState(''), [dirty, setDirty] = useState(false), [msg, setMsg] = useState('');
-  const [tab, setTab] = useState('post'), [side, setSide] = useState(true), [mode, setMode] = useState<'edit' | 'preview'>('edit'), [device, setDevice] = useState('desktop'), [recover, setRecover] = useState<any>(null), [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState('post'), [side, setSide] = useState(true), [mode, setMode] = useState<'edit' | 'preview'>('edit'), [device, setDevice] = useState('desktop'), [recover, setRecover] = useState<any>(null), [busy, setBusy] = useState(false), [rawMath, setRawMath] = useState(false);
   const h = useHistory<Block[]>([]);
   const cats = useQuery<Term>(() => collection(fbDb(), 'categories'), []), tags = useQuery<Term>(() => collection(fbDb(), 'tags'), []);
   const rb = useQuery<ReusableBlock>(() => collection(fbDb(), 'reusableBlocks'), []);
@@ -93,6 +93,16 @@ export function EditorScreen({ id, type }: { id: string; type: 'post' | 'page' }
     return () => clearInterval(t);
   }, [dirty, !!post, busy, settings.writing.autosaveSeconds]); // eslint-disable-line
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveRef.current?.(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
+  /** Admin only, edit view only: Ctrl+Shift+L (or Alt+Shift+L) flips every formula between rendered maths and LaTeX source. Capture phase, so the browser and CodeMirror's own Ctrl+Shift+L (select all matches) never see it. */
+  useEffect(() => {
+    if (role !== 'admin' || mode !== 'edit') return;
+    const k = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyL' || !e.shiftKey || e.metaKey || e.isComposing || e.ctrlKey === e.altKey) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) setRawMath((v) => !v);
+    };
+    addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true);
+  }, [role, mode]);
   useEffect(() => { const b = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } }; addEventListener('beforeunload', b); return () => removeEventListener('beforeunload', b); }, [dirty]);
   // live preview sync
   useEffect(() => { chan.current = new BroadcastChannel('fd-preview'); return () => chan.current?.close(); }, []);
@@ -118,7 +128,7 @@ export function EditorScreen({ id, type }: { id: string; type: 'post' | 'page' }
   const w = settings.writing;
   return (
     <div className={cn('a-editor', !side && 'no-side')}>
-      <EditorProvider blocks={h.value} setBlocks={setBlocks} undo={h.undo} redo={h.redo} canUndo={h.canUndo} canRedo={h.canRedo} settings={settings} macros={post.mathMacros || ''} design={post.design} reusable={reusable}>
+      <EditorProvider blocks={h.value} setBlocks={setBlocks} undo={h.undo} redo={h.redo} canUndo={h.canUndo} canRedo={h.canRedo} settings={settings} macros={post.mathMacros || ''} design={post.design} reusable={reusable} rawMath={role === 'admin' && mode === 'edit' && rawMath} onToggleRawMath={() => setRawMath((v) => !v)}>
         <header className="a-editbar">
           <Link href={type === 'page' ? '/admin/pages' : '/admin/posts'} className="a-icon" aria-label="Back to list"><ArrowLeft size={18} /></Link>
           <span className={cn('a-status', post.status)}>{post.status}</span>
@@ -139,7 +149,7 @@ export function EditorScreen({ id, type }: { id: string; type: 'post' | 'page' }
         <div className="a-editbody">
           <div className="a-editmain">
             {mode === 'preview' ? <div className={cn('a-device', device)}><iframe title="Live preview" src={`/preview?post=${post.id}&embed=1`} /></div> : (
-              <div className={cn('be-scope', w.matchTheme && 'themed', `font-${w.editorFont}`)} style={{ ['--be-width' as any]: `${w.editorWidth}px` }}>
+              <div className={cn('be-scope', w.matchTheme && 'themed', `font-${w.editorFont}`, role === 'admin' && rawMath && 'raw-math')} style={{ ['--be-width' as any]: `${w.editorWidth}px` }}>
                 {w.matchTheme ? <><style>{themeToCss(settings.theme, '.be-scope.themed .fd-canvas')}</style>{fonts ? <link rel="stylesheet" href={fonts} /> : null}</> : null}
                 {w.editorCss ? <style>{w.editorCss}</style> : null}
                 <Canvas title={<textarea className="be-title" rows={1} value={post.title} placeholder={type === 'page' ? 'Page title' : 'Title'} aria-label="Title" spellCheck={w.spellcheck}

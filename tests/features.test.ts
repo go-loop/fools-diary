@@ -7,6 +7,14 @@ import { seriesSlugOf } from '../lib/utils';
 import { deviceName, gaId, isBot, sourceName } from '../lib/analytics';
 import { emailLayout, parseFrom } from '../lib/server/mail';
 import { clientIp, safeEqual, validEmail, validId } from '../lib/server/http';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { renderInline } from '../lib/richtext';
+import { buildRenderCtx } from '../lib/render-ctx';
+import { DEFAULT_SETTINGS } from '../lib/defaults';
+import { Blocks } from '../components/render/BlockRenderer';
 
 test('comment text can never become markup', () => {
   const html = renderComment('<img src=x onerror=alert(1)>\n\n$\\href{javascript:alert(1)}{x}$ `<script>` $\\htmlClass{a}{b}$');
@@ -75,4 +83,34 @@ test('analytics helpers', () => {
   assert.ok(isBot('Googlebot/2.1'));
   assert.equal(gaId(' g-ab12cd34 '), 'G-AB12CD34');
   assert.equal(gaId('G-1"></script>'), '');
+});
+
+// ---- Admin raw-LaTeX view (Ctrl+Shift+L): must stay invisible to readers ----
+const rawBlocks: any[] = [
+  { id: 'p1', type: 'paragraph', attrs: { html: 'Let <span class="imath" data-latex="x^2 &lt; 1"></span> hold.' } },
+  { id: 'm1', type: 'math', attrs: { latex: '\\int_0^1 x\\,dx', mode: 'display' } },
+  { id: 'd1', type: 'diagram', attrs: { kind: 'cd', source: 'A @>f>> B' } },
+];
+const rawCtx = () => buildRenderCtx(DEFAULT_SETTINGS as any, rawBlocks, {});
+const render = (ctx: any) => renderToStaticMarkup(createElement(Blocks, { blocks: rawBlocks, ctx }));
+test('raw maths flag off: public rendering is byte-for-byte what it was', () => {
+  const base = rawCtx(), off = { ...base, rawMath: false }, un = { ...base, rawMath: undefined };
+  const html = render(base);
+  assert.equal(render(off), html); assert.equal(render(un), html);
+  assert.ok(html.includes('class="katex"') && !html.includes('imath-src') && !html.includes('math-raw'));
+  assert.equal(renderInline(rawBlocks[0].attrs.html, base), renderInline(rawBlocks[0].attrs.html, off));
+});
+test('raw maths flag on: inline, display and CD maths show their LaTeX source, escaped', () => {
+  const html = render({ ...rawCtx(), rawMath: true });
+  assert.ok(!html.includes('katex'), html);
+  assert.ok(html.includes('<span class="imath-src">$x^2 &lt; 1$</span>'), html);
+  assert.ok(html.includes('<pre>\\int_0^1 x\\,dx</pre>'), html);
+  assert.ok(html.includes('<pre>A @&gt;f&gt;&gt; B</pre>'), html);
+});
+test('the raw flag is only ever set by the admin editor, never by the public site or /preview', () => {
+  const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; });
+  const publicFiles = [...files('app/(site)'), ...files('app/(preview)'), ...files('components/site'), ...files('app/api'), 'app/sitemap.ts', 'app/feed.xml/route.ts'].filter((p) => /\.tsx?$/.test(p));
+  for (const p of publicFiles) assert.ok(!/rawMath/.test(readFileSync(p, 'utf8')), `${p} must not reference rawMath`);
+  const screen = readFileSync('components/editor/EditorScreen.tsx', 'utf8');
+  assert.ok(/role !== 'admin' \|\| mode !== 'edit'/.test(screen), 'shortcut must be admin + edit view only');
 });

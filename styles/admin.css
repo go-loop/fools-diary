@@ -98,3 +98,9 @@ body.admin{margin:0;background:var(--a-bg);color:var(--a-text);font:15px/1.5 sys
 .a-bars{display:flex;align-items:flex-end;gap:3px;height:8rem}.a-bars span{flex:1;background:var(--a-accent);border-radius:3px 3px 0 0;min-width:2px}
 .a-words{color:var(--a-muted);font-size:12.5px;white-space:nowrap}@media (max-width:720px){.a-words{display:none}}
 .a-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:.8rem}.a-meters{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}.a-meters li{display:grid;grid-template-columns:1fr auto;gap:.2rem .6rem}.a-meters li span:first-child{overflow-wrap:anywhere}.a-meters i{grid-column:1/-1;height:6px;border-radius:99px;background:var(--a-accent)}
+/* Admin raw-LaTeX view (Ctrl+Shift+L). Editor-only: this stylesheet is not loaded on the public site. */
+.be-format .a-icon.on{background:var(--a-accent-soft);color:var(--a-accent)}
+.be-scope .imath-src{font-family:var(--fd-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:.88em;white-space:pre-wrap;overflow-wrap:anywhere}
+.be-scope.raw-math .be-rt .imath{background:var(--fd-code,var(--a-hover))}
+.be-scope .math-raw pre{margin:0;padding:.6rem .8rem;border-radius:8px;background:var(--fd-code,var(--a-hover));font:.88em/1.5 var(--fd-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+.be-math-split.raw{grid-template-columns:1fr}

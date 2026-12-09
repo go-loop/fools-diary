@@ -11,6 +11,8 @@ export interface EditorApi {
   insert: (block: Block, t: InsertTarget) => void; splitBlock: (id: string, before: string, after: string) => void; removeAndFocusPrev: (id: string) => void;
   openInserter: (t: InsertTarget) => void; pickMedia: () => Promise<Media | null>; askText: (title: string, initial?: string, label?: string) => Promise<string | null>;
   editMath: (latex: string) => Promise<string | null>; toReusable: (id: string) => void;
+  /** Admin-only: show LaTeX source instead of rendered maths. toggleRawMath is undefined where the editor does not offer the toggle. */
+  rawMath: boolean; toggleRawMath?: () => void;
   renderCtx: RenderCtx; settings: SiteSettings; role: string; reusable: Record<string, ReusableBlock>; macroNames: string[];
   dragId: string | null; setDragId: (id: string | null) => void; undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean;
 }

@@ -86,9 +86,9 @@ function MathBlock({ b, ed, selected }: P) {
         <label className="a-toggle inline"><input type="checkbox" checked={!!a.numbered} onChange={(e) => ed.patch(b.id, { attrs: { numbered: e.target.checked } })} /><span>Number</span></label>
         <button type="button" className="a-link" onClick={() => setPal(!pal)}>{pal ? 'Hide' : 'Symbols & templates'}</button>
       </div>
-      <div className="be-math-split">
+      <div className={cn('be-math-split', ed.rawMath && 'raw')}>
         <CodeEditor value={a.latex || ''} onChange={(v) => ed.patch(b.id, { attrs: { latex: v } }, 'tex:' + b.id)} language="latex" mathCtx={ed.renderCtx.math} userMacros={ed.macroNames} apiRef={api} minHeight={110} height={340} autoFocus placeholder={'\\int_0^1 x^2\\,dx = \\tfrac13 \\label{eq:int}'} />
-        <div className="be-math-prev" aria-live="polite">{prev}</div>
+        {ed.rawMath ? null : <div className="be-math-prev" aria-live="polite">{prev}</div>}
       </div>
       {pal ? <Palette api={api} ctx={ed.renderCtx.math} /> : null}
       {warns.map((w, i) => <p key={i} className="a-warn">{w}</p>)}
@@ -117,7 +117,7 @@ function Diagram({ b, ed, selected }: P) {
   const a = b.attrs, nb = ed.renderCtx.numbering.byBlock[b.id];
   return (
     <div className="be-diagram">
-      <div className="be-math-view"><Blocks blocks={[b]} ctx={ed.renderCtx} /></div>
+      {ed.rawMath && selected && a.kind !== 'svg' ? null : <div className="be-math-view"><Blocks blocks={[b]} ctx={ed.renderCtx} /></div>}
       {selected ? <>
         <div className="be-math-tools">
           <select value={a.kind} aria-label="Diagram type" onChange={(e) => ed.patch(b.id, { attrs: { kind: e.target.value, source: e.target.value === 'svg' ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><circle cx="50" cy="50" r="30" fill="none" stroke="currentColor"/></svg>' : a.source } })}><option value="cd">Commutative diagram (CD)</option><option value="svg">SVG image</option></select>
@@ -185,7 +185,7 @@ function Reusable({ b, ed }: P) {
   const r = ed.reusable[b.attrs.ref];
   if (!r) return <p className="a-warn">This reusable block no longer exists.</p>;
   const blocks = expandReusable(r.blocks, ed.reusable);
-  return <div className="be-reusable"><p className="a-help"><Layers size={13} /> Reusable block “{r.title}” — <a href={`/admin/reusable/${r.id}`} target="_blank" rel="noopener">edit the original</a></p><Blocks blocks={blocks} ctx={buildRenderCtx(ed.settings, blocks, { preview: true })} /></div>;
+  return <div className="be-reusable"><p className="a-help"><Layers size={13} /> Reusable block “{r.title}” — <a href={`/admin/reusable/${r.id}`} target="_blank" rel="noopener">edit the original</a></p><Blocks blocks={blocks} ctx={{ ...buildRenderCtx(ed.settings, blocks, { preview: true }), rawMath: ed.rawMath }} /></div>;
 }
 const Unknown = ({ b }: P) => <p className="a-warn">No editor is registered for “{b.type}”.</p>;
 

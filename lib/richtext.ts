@@ -50,7 +50,7 @@ export function sanitizeInline(html: string): string {
 }
 
 export const REF_RE = /\\(ref|eqref|autoref|cref|Cref|cite)\{([^{}]+)\}/g;
-export interface InlineCtx { math: MathCtx; numbering: Numbering }
+export interface InlineCtx { math: MathCtx; numbering: Numbering; /** Admin editor only (see RenderCtx.rawMath). */ rawMath?: boolean }
 
 /** \eqref{…}/\ref{…} inside math become clickable \href links to the numbered target. */
 export function mathRefs(latex: string, n: Numbering) {
@@ -70,6 +70,7 @@ export function renderInline(html: string, ctx: InlineCtx): string {
     .map((tok, i) => {
       if (i % 2 === 0) return tok.replace(REF_RE, (_, cmd, label) => cmd === 'cite' ? '[' + label.split(',').map((l: string) => link('cite', l, ctx.numbering).replace(/^(<a[^>]*>)\[(\d+)\](<\/a>)$/, '$1$2$3')).join(', ') + ']' : link(cmd, label, ctx.numbering));
       const mm = /^<span class="imath" data-latex="([^"]*)"><\/span>$/.exec(tok);
+      if (mm && ctx.rawMath) return `<span class="imath"><span class="imath-src">$${attrEsc(attrUnesc(mm[1]))}$</span></span>`;
       return mm ? `<span class="imath">${renderMath(mathRefs(attrUnesc(mm[1]), ctx.numbering), false, ctx.math).html}</span>` : tok;
     })
     .join('');

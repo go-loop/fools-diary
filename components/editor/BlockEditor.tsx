@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection } from 'firebase/firestore';
-import { Award, BookOpen, Bold, CheckSquare, ChevronsUpDown, Code, Columns, FileCode, Heading, Image as ImageIcon, Info, Italic, Link as LinkIcon, List, ListTree, Minus, Network, Pilcrow, Play, Puzzle, Quote, Redo2, Search, Sigma, Square, Strikethrough, Subscript, Superscript, Table, Underline, Undo2, RemoveFormatting } from 'lucide-react';
+import { Award, BookOpen, Bold, CheckSquare, ChevronsUpDown, Code, Columns, FileCode, Heading, Image as ImageIcon, Info, Italic, Link as LinkIcon, List, ListTree, Minus, Network, Pilcrow, Play, Puzzle, Quote, Redo2, Search, Sigma, Square, Strikethrough, Subscript, Superscript, Table, Underline, Undo2, RemoveFormatting, Braces } from 'lucide-react';
 import type { Block, PostDesign, ReusableBlock, SiteSettings } from '@/lib/types';
 import { CATEGORY_LABELS, PATTERNS, allBlocks, getDef } from '@/lib/blocks/registry';
 import { cloneBlock, expandReusable, findBlock, insertAfter, insertInto, instantiate, makeBlock, mapTree, moveBlock, patchBlock, removeBlock, reorder, walk } from '@/lib/blocks/utils';
@@ -26,19 +26,22 @@ const caretStart = (el: HTMLElement) => { el.focus(); const r = document.createR
 export interface ProviderProps {
   blocks: Block[]; setBlocks: (fn: Block[] | ((b: Block[]) => Block[]), key?: string) => void; undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean;
   settings: SiteSettings; macros: string; design: PostDesign; reusable: Record<string, ReusableBlock>; children: React.ReactNode;
+  /** Admin-only raw-LaTeX view. Omit both to leave the editor exactly as it was. */
+  rawMath?: boolean; onToggleRawMath?: () => void;
 }
 export function EditorProvider(p: ProviderProps) {
   const { role } = useAuth(), pickMedia = useMediaPicker(), { ask, toast } = useDialogs();
   const [selectedId, select] = useState<string | null>(null), [dragId, setDragId] = useState<string | null>(null);
   const [ins, setIns] = useState<InsertTarget | null>(null), [mathDlg, setMathDlg] = useState<{ latex: string; res: (v: string | null) => void } | null>(null);
   const expanded = useMemo(() => expandReusable(p.blocks, p.reusable), [p.blocks, p.reusable]);
-  const renderCtx = useMemo(() => buildRenderCtx(p.settings, expanded, { macros: p.macros, design: p.design, preview: true }), [expanded, p.settings, p.macros, p.design]);
+  const baseCtx = useMemo(() => buildRenderCtx(p.settings, expanded, { macros: p.macros, design: p.design, preview: true }), [expanded, p.settings, p.macros, p.design]);
+  const rawMath = !!p.rawMath && role === 'admin', renderCtx = useMemo(() => (rawMath ? { ...baseCtx, rawMath: true } : baseCtx), [baseCtx, rawMath]);
   const macroNames = useMemo(() => Object.keys(buildMacros(p.settings.math, p.macros).macros), [p.settings.math, p.macros]);
   const set = p.setBlocks;
   // containers (theorem, proof, callout…) put the caret in their first child so you can start typing the body at once
   const focusId = (id: string, start = false) => setTimeout(() => { const q = (sel: string) => document.querySelector<HTMLElement>(`[data-block-id="${id}"] ${sel}`); const el = q('.be-list [data-rt]') || q('[data-rt]'); if (el) (start ? caretStart : caretToEnd)(el); }, 40);
   const api: EditorApi = {
-    blocks: p.blocks, selectedId, select, settings: p.settings, role: role || '', reusable: p.reusable, renderCtx, macroNames, dragId, setDragId, undo: p.undo, redo: p.redo, canUndo: p.canUndo, canRedo: p.canRedo,
+    blocks: p.blocks, selectedId, select, rawMath, toggleRawMath: role === 'admin' ? p.onToggleRawMath : undefined, settings: p.settings, role: role || '', reusable: p.reusable, renderCtx, macroNames, dragId, setDragId, undo: p.undo, redo: p.redo, canUndo: p.canUndo, canRedo: p.canRedo,
     patch: (id, patch, key) => set((bs) => patchBlock(bs, id, patch), key || `p:${id}`),
     remove: (id) => { set((bs) => { const n = removeBlock(bs, id); return n.length ? n : [makeBlock('paragraph')]; }); if (selectedId === id) select(null); },
     move: (id, d) => set((bs) => moveBlock(bs, id, d)),
@@ -96,7 +99,7 @@ function Inserter({ target, onClose }: { target: InsertTarget; onClose: () => vo
   );
 }
 export function FormatBar() {
-  const ed = useEd(), B = (props: { onClick: () => void; label: string; children: React.ReactNode; disabled?: boolean }) => <button type="button" className="a-icon" aria-label={props.label} title={props.label} disabled={props.disabled} onMouseDown={(e) => e.preventDefault()} onClick={props.onClick}>{props.children}</button>;
+  const ed = useEd(), B = (props: { onClick: () => void; label: string; children: React.ReactNode; disabled?: boolean; pressed?: boolean }) => <button type="button" className={cn('a-icon', props.pressed && 'on')} aria-label={props.label} title={props.label} disabled={props.disabled} aria-pressed={props.pressed} onMouseDown={(e) => e.preventDefault()} onClick={props.onClick}>{props.children}</button>;
   const refs = Object.entries(ed.renderCtx.numbering.labels);
   return (
     <div className="be-format" role="toolbar" aria-label="Text formatting">
@@ -104,6 +107,7 @@ export function FormatBar() {
       <B label="Bold (Ctrl+B)" onClick={() => fmt('bold')}><Bold size={16} /></B><B label="Italic (Ctrl+I)" onClick={() => fmt('italic')}><Italic size={16} /></B><B label="Underline (Ctrl+U)" onClick={() => fmt('underline')}><Underline size={16} /></B>
       <B label="Strikethrough" onClick={() => fmt('strikeThrough')}><Strikethrough size={16} /></B><B label="Inline code" onClick={fmtCode}><Code size={16} /></B><B label="Subscript" onClick={() => fmt('subscript')}><Subscript size={16} /></B><B label="Superscript" onClick={() => fmt('superscript')}><Superscript size={16} /></B><i />
       <B label="Link (Ctrl+K)" onClick={() => fmtLink(ed)}><LinkIcon size={16} /></B><B label="Inline mathematics (Alt+M, or type $…$)" onClick={() => fmtMath(ed)}><Sigma size={16} /></B><B label="Clear formatting" onClick={() => fmt('removeFormat')}><RemoveFormatting size={16} /></B>
+      {ed.toggleRawMath ? <><i /><B label={ed.rawMath ? 'Show rendered mathematics (Ctrl+Shift+L)' : 'Show LaTeX source (Ctrl+Shift+L)'} pressed={ed.rawMath} onClick={ed.toggleRawMath}><Braces size={16} /></B></> : null}
       <select aria-label="Insert cross-reference" value="" onMouseDown={(e) => e.stopPropagation()} onChange={(e) => { const [cmd, label] = e.target.value.split('|'); if (label) insertText(`\\${cmd}{${label}}`); }}>
         <option value="">Insert reference…</option>
         {refs.map(([l, i]) => <option key={l} value={`${i.kind === 'equation' ? 'eqref' : 'autoref'}|${l}`}>{i.text} — {l}</option>)}

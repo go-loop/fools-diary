@@ -80,6 +80,7 @@ function renderBlock(b: Block, ctx: RenderCtx): React.ReactNode {
         </figure>
       );
     case 'math': {
+      if (ctx.rawMath) return (a.latex || '').trim() ? <div className="math-block math-raw"><pre>{a.latex}</pre></div> : <div className="placeholder">Empty equation</div>;
       const src = ctx.numbering.math[b.id]?.latex ?? a.latex ?? '';
       let r = renderMath(mathRefs(src, ctx.numbering), true, ctx.math), fallbackId: string | undefined;
       if (r.error && /htmlId/.test(src)) { // older KaTeX builds: retry without anchors, anchor the wrapper instead
@@ -109,6 +110,7 @@ function renderBlock(b: Block, ctx: RenderCtx): React.ReactNode {
     case 'diagram': {
       let c: React.ReactNode;
       if (a.kind === 'svg') c = <img className="diagram-svg" alt={a.caption ? 'Diagram' : 'Diagram'} loading="lazy" src={`data:image/svg+xml;utf8,${encodeURIComponent(a.source || '')}`} />;
+      else if (ctx.rawMath) c = <div className="cd math-raw"><pre>{a.source || ''}</pre></div>;
       else { const r = renderMath(`\\begin{CD}${a.source || ''}\\end{CD}`, true, ctx.math); c = r.error ? <MathBox error={r.error} latex={a.source} ctx={ctx} /> : <div className="cd" dangerouslySetInnerHTML={html(r.html)} />; }
       return <figure className="fig diagram" id={nb?.id}>{c}<Caption nb={nb} html={a.caption} ctx={ctx} /></figure>;
     }
